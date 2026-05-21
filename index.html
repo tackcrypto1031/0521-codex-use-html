@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenAI 如何使用 Codex：新手版重點整理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Noto Serif SC', 'serif']
+          },
+          colors: {
+            paper: '#f6f0e6',
+            ink: '#171412',
+            muted: '#6f665b',
+            line: '#e5dfd4',
+            primary: '#8b3f2f',
+            accent: '#b98947'
+          },
+          boxShadow: {
+            soft: '0 18px 50px rgba(23,20,18,0.08)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(185, 137, 71, 0.16), transparent 30%),
+        linear-gradient(135deg, #f6f0e6 0%, #faf7f0 48%, #efe6d9 100%);
+      color: #171412;
+    }
+    .paper-grain::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .32;
+      background-image:
+        linear-gradient(rgba(23,20,18,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23,20,18,.018) 1px, transparent 1px);
+      background-size: 24px 24px;
+      z-index: 0;
+    }
+    .slide {
+      min-height: 100vh;
+      scroll-margin-top: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .fade-in {
+      animation: fadeIn .65s ease-out both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .code {
+      background: #171412;
+      color: #faf7f0;
+      border: 1px solid #2b2520;
+      border-radius: 1rem;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: .9rem;
+      line-height: 1.75;
+    }
+    .objective-pill {
+      border: 1px solid #e5dfd4;
+      background: rgba(250,247,240,.72);
+    }
+    .objective-pill span {
+      background: rgba(139,63,47,.11);
+      color: #8b3f2f;
+    }
+    .card {
+      background: rgba(250,247,240,.82);
+      border: 1px solid #e5dfd4;
+      box-shadow: 0 18px 50px rgba(23,20,18,0.08);
+      backdrop-filter: blur(10px);
+    }
+    .rule {
+      background: linear-gradient(90deg, #8b3f2f, rgba(139,63,47,0));
+      height: 1px;
+    }
+    .kbd {
+      background: #efe6d9;
+      border: 1px solid #d8ccbc;
+      border-bottom-width: 2px;
+      border-radius: .5rem;
+      padding: .08rem .38rem;
+      font-size: .82em;
+      color: #171412;
+    }
+    .mcq-option:focus-within {
+      outline: 3px solid rgba(139,63,47,.35);
+      outline-offset: 3px;
+    }
+    @media print {
+      .slide { min-height: auto; break-after: page; }
+      .sticky { position: static; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body class="paper-grain font-sans antialiased">
+  <nav class="no-print fixed right-4 top-4 z-50 hidden rounded-2xl border border-line bg-[#faf7f0]/85 px-3 py-2 text-sm text-muted shadow-sm backdrop-blur lg:block">
+    <a href="#cover" class="font-semibold text-primary transition-all hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">課程 Deck</a>
+    <span class="mx-2 text-line">/</span>
+    <a href="#wrap" class="transition-all hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">總結</a>
+  </nav>
+
+  <section id="cover" class="slide flex items-center px-6 py-16 md:px-12 lg:px-20">
+    <div class="mx-auto grid w-full max-w-7xl gap-10 lg:grid-cols-[1.12fr_.88fr] lg:items-center">
+      <div class="fade-in">
+        <p class="mb-5 inline-flex rounded-full border border-line bg-[#faf7f0]/72 px-4 py-2 text-sm font-semibold tracking-wide text-primary shadow-sm">Training Module · Beginner Edition</p>
+        <h1 class="max-w-4xl font-serif text-5xl font-bold leading-[1.05] text-ink md:text-7xl">
+          OpenAI 如何使用 Codex
+        </h1>
+        <p class="mt-5 max-w-3xl text-2xl font-semibold leading-snug text-[#3b332d] md:text-3xl">新手版重點整理</p>
+        <div class="rule mt-8 w-48"></div>
+        <div class="mt-8 grid gap-4 text-base leading-7 text-muted md:grid-cols-2">
+          <div class="rounded-2xl border border-line bg-[#faf7f0]/68 p-5 shadow-sm">
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">來源</p>
+            <p class="mt-2">How OpenAI uses Codex</p>
+          </div>
+          <div class="rounded-2xl border border-line bg-[#faf7f0]/68 p-5 shadow-sm">
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">整理日期</p>
+            <p class="mt-2">2026-05-21</p>
+          </div>
+        </div>
+        <p class="mt-6 max-w-3xl text-base leading-8 text-muted">說明：以下是重點整理與新手化改寫，不是逐字翻譯。</p>
+      </div>
+
+      <div class="fade-in card rounded-3xl p-7 md:p-9">
+        <div class="mb-6 flex items-center gap-3">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-xl font-bold text-[#faf7f0]">C</div>
+          <div>
+            <p class="font-serif text-2xl font-bold text-ink">Learning Path</p>
+            <p class="text-sm text-muted">本模組會持續顯示學習目標</p>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="objective-pill rounded-2xl p-4"><span class="mr-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold">1</span>看懂 Codex 在工程工作中的定位</div>
+          <div class="objective-pill rounded-2xl p-4"><span class="mr-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold">2</span>理解 7 個主要使用場景與簡易案例</div>
+          <div class="objective-pill rounded-2xl p-4"><span class="mr-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold">3</span>掌握 OpenAI 內部整理出的最佳實務</div>
+          <div class="objective-pill rounded-2xl p-4"><span class="mr-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold">4</span>套用新手可直接使用的 Codex 工作流程與提示詞</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="mx-auto grid max-w-7xl gap-8 px-6 pb-16 md:px-12 lg:grid-cols-[300px_1fr] lg:px-20">
+    <aside class="hidden lg:block">
+      <div class="sticky top-8 rounded-3xl border border-line bg-[#faf7f0]/78 p-5 shadow-soft backdrop-blur">
+        <p class="font-serif text-xl font-bold text-ink">學習目標</p>
+        <div class="mt-4 space-y-3 text-sm leading-6 text-muted">
+          <a href="#one-line" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">01</strong> 一句話看懂</a>
+          <a href="#core" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">02</strong> 核心重點</a>
+          <a href="#roles" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">03</strong> 三種角色</a>
+          <a href="#scenarios" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">04</strong> 7 個場景</a>
+          <a href="#best" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">05</strong> 最佳實務</a>
+          <a href="#workflow" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">06</strong> 新手流程</a>
+          <a href="#prompts" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">07</strong> 提示詞範本</a>
+          <a href="#mcq" class="block rounded-xl px-3 py-2 transition-all hover:bg-[#efe6d9] focus:outline-none focus:ring-2 focus:ring-primary/30"><strong class="text-primary">08</strong> 自測</a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="space-y-8">
+      <section id="one-line" class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 01 · 一句話看懂這篇文章</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">Codex 是 AI 工程助理，不是工程師的替代品</h2>
+          <p class="mt-8 max-w-[65ch] text-xl leading-9 text-[#3b332d]">
+            OpenAI 把 Codex 當成「會讀專案、會改程式、會寫測試、會協助排查問題的 AI 工程助理」。它不是取代工程師，而是幫工程師更快理解程式碼、處理重複工作、產生初稿，最後仍由人來審查、測試與決策。
+          </p>
+          <div class="mt-10 grid gap-4 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/72 p-5">
+              <p class="text-sm font-semibold text-primary">Codex 做什麼</p>
+              <p class="mt-2 text-lg font-semibold text-ink">讀專案、改程式、寫測試、排查問題</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/72 p-5">
+              <p class="text-sm font-semibold text-primary">工程師做什麼</p>
+              <p class="mt-2 text-lg font-semibold text-ink">審查、測試、決策、負責品質</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/72 p-5">
+              <p class="text-sm font-semibold text-primary">最佳使用方式</p>
+              <p class="mt-2 text-lg font-semibold text-ink">先分析規劃，再分段驗證</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="core" class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 02 · 文章核心重點</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">OpenAI 內部如何定位 Codex</h2>
+          <div class="mt-8 grid gap-5 md:grid-cols-2">
+            <div class="card rounded-3xl p-6">
+              <p class="text-sm font-bold text-primary">日常使用團隊</p>
+              <p class="mt-3 text-lg leading-8 text-[#3b332d]">Codex 已經被 OpenAI 內部多個技術團隊日常使用，例如安全、產品工程、前端、API、基礎架構、效能工程等。</p>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <p class="text-sm font-bold text-primary">7 類常見工作</p>
+              <p class="mt-3 text-lg leading-8 text-[#3b332d]">理解程式碼、重構與遷移、效能優化、補測試、提升開發速度、保持工作流、探索不同解法。</p>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <p class="text-sm font-bold text-primary">表現好的條件</p>
+              <p class="mt-3 text-lg leading-8 text-[#3b332d]">任務夠明確、有足夠上下文，而且可以用測試或程式輸出驗證。</p>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <p class="text-sm font-bold text-primary">推薦互動方式</p>
+              <p class="mt-3 text-lg leading-8 text-[#3b332d]">最好的用法不是一次叫它「做完全部」，而是先請它分析、規劃，再分段修改、測試與修正。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="roles" class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 03 · 新手應該怎麼理解 Codex</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">把 Codex 想成三種角色</h2>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="card rounded-3xl p-6">
+              <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-[#faf7f0]">1</div>
+              <h3 class="text-2xl font-bold text-ink">導覽員</h3>
+              <p class="mt-4 text-lg leading-8 text-muted">幫你在大型專案中找到重要檔案、資料流與核心邏輯。</p>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-[#faf7f0]">2</div>
+              <h3 class="text-2xl font-bold text-ink">助理工程師</h3>
+              <p class="mt-4 text-lg leading-8 text-muted">幫你產生初版程式碼、重構、補測試、修改多個檔案。</p>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-[#faf7f0]">3</div>
+              <h3 class="text-2xl font-bold text-ink">檢查員</h3>
+              <p class="mt-4 text-lg leading-8 text-muted">幫你找可能的 bug、效能瓶頸、遺漏測試與相似問題。</p>
+            </div>
+          </div>
+          <div class="mt-8 rounded-3xl border border-primary/20 bg-primary/10 p-6">
+            <p class="text-lg leading-8 text-[#3b332d]"><strong class="text-primary">注意：</strong>Codex 給的結果仍然要經過人類工程師檢查。你應該看 diff、跑測試、確認行為符合需求。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="scenarios" class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 04 · 7 個主要使用場景</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">場景總覽</h2>
+          <div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">01</span><p class="mt-2 text-xl font-bold">理解程式碼</p></div>
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">02</span><p class="mt-2 text-xl font-bold">重構與遷移</p></div>
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">03</span><p class="mt-2 text-xl font-bold">效能優化</p></div>
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">04</span><p class="mt-2 text-xl font-bold">改善測試覆蓋率</p></div>
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">05</span><p class="mt-2 text-xl font-bold">提升開發速度</p></div>
+            <div class="card rounded-3xl p-5"><span class="text-sm font-bold text-primary">06</span><p class="mt-2 text-xl font-bold">保持工作流不中斷</p></div>
+            <div class="card rounded-3xl p-5 md:col-span-2 xl:col-span-3"><span class="text-sm font-bold text-primary">07</span><p class="mt-2 text-xl font-bold">探索與發想</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 1</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">理解程式碼</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>當你接手一個不熟的專案，不知道某個功能寫在哪裡、資料怎麼流動、錯誤從哪裡冒出來時，可以請 Codex 幫你快速導覽。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">Codex 可以找出功能的核心邏輯。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可以整理服務、模組、檔案之間的關係。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">遇到事故或 bug 時，可以幫工程師快速進入陌生區域。</div>
+          </div>
+          <div class="mt-8">
+            <p class="mb-3 font-bold text-primary">簡易案例：電商網站登入流程</p>
+            <pre class="code"><code>請幫我找出這個專案的登入驗證邏輯在哪些檔案中實作。
+請用新手能懂的方式說明從使用者送出帳號密碼到登入成功的流程。</code></pre>
+            <div class="mt-5 grid gap-3 md:grid-cols-2">
+              <p class="rounded-xl bg-[#efe6d9] p-4">前端登入表單在哪個檔案</p>
+              <p class="rounded-xl bg-[#efe6d9] p-4">API route 在哪裡</p>
+              <p class="rounded-xl bg-[#efe6d9] p-4">驗證密碼的函式在哪裡</p>
+              <p class="rounded-xl bg-[#efe6d9] p-4">session 或 token 是怎麼產生的</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 2</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">重構與遷移</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>當你需要把很多地方的舊寫法改成新寫法時，Codex 可以幫你批次找出並一致地修改。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">適合處理跨多檔案、多套件的修改。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">比單純搜尋取代更聰明，因為它能理解程式結構與依賴關係。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可用於拆分過大的檔案、替換舊模式、改善可測試性。</div>
+          </div>
+          <div class="mt-8 grid gap-5 lg:grid-cols-2">
+            <div>
+              <p class="mb-3 font-bold text-primary">舊寫法：callback</p>
+              <pre class="code"><code>getUser(id, function (user) {
+  console.log(user);
+});</code></pre>
+            </div>
+            <div>
+              <p class="mb-3 font-bold text-primary">新寫法：async / await</p>
+              <pre class="code"><code>const user = await getUser(id);
+console.log(user);</code></pre>
+            </div>
+          </div>
+          <pre class="code mt-5"><code>請找出專案中 callback 形式的資料庫存取，改成 async/await。
+請保持原本行為不變，並補上或更新相關測試。</code></pre>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 3</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">效能優化</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>當程式跑太慢、記憶體吃太多、資料庫查詢太頻繁時，可以請 Codex 幫你找出可能瓶頸。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">分析慢速或高記憶體消耗的路徑。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">找出低效率迴圈、重複操作、昂貴查詢。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">協助找出已過時或有風險的模式，降低技術債。</div>
+          </div>
+          <div class="mt-8">
+            <p class="mb-3 font-bold text-primary">簡易案例：500 個商品可能查 500 次資料庫</p>
+            <pre class="code"><code>for (const item of items) {
+  const price = await db.getPrice(item.id);
+  item.price = price;
+}</code></pre>
+            <pre class="code mt-5"><code>請檢查這段程式是否有重複且昂貴的資料庫呼叫。
+如果有，請提出批次查詢或快取的改寫方式，並解釋為什麼比較快。</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 4</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">改善測試覆蓋率</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>Codex 可以幫你針對現有函式補測試，尤其是你容易漏掉的邊界情況。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">適合在 bug 修復或重構時補測試。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可以根據函式簽名與周邊邏輯產生單元測試或整合測試。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">擅長提醒空輸入、最大長度、null、非法狀態等邊界條件。</div>
+          </div>
+          <div class="mt-8 grid gap-5 lg:grid-cols-[.8fr_1.2fr]">
+            <pre class="code"><code>function calculateDiscount(price, coupon) {
+  // ...
+}</code></pre>
+            <pre class="code"><code>請替 calculateDiscount 寫單元測試。
+請包含正常情況、coupon 為 null、price 為 0、折扣超過上限等邊界情況。</code></pre>
+          </div>
+          <p class="mt-5 rounded-2xl bg-[#efe6d9] p-5 text-lg leading-8 text-[#3b332d]">這可以幫新手避免只測「正常案例」，卻漏掉容易出錯的特殊輸入。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 5</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">提升開發速度</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>Codex 可以先幫你產生可運行的雛形，讓你不用從空白檔案開始。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">新功能開始時，可產生資料夾、模組、API stub。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">發版前，可處理小型但必要的收尾工作。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可以把產品需求或使用者回饋轉成初版程式碼。</div>
+          </div>
+          <pre class="code mt-8"><code>請幫我建立 POST /events API route。
+需求：
+- 接收 title、startTime、endTime
+- 檢查必填欄位
+- 回傳建立結果
+- 加上基本錯誤處理與測試
+請參考現有 API route 的寫法。</code></pre>
+          <p class="mt-5 text-lg leading-8 text-muted">Codex 可以先搭出初稿，你再檢查命名、架構、驗證邏輯是否符合團隊規範。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 6</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">保持工作流不中斷</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>當你被會議、臨時任務、值班打斷時，可以把一些背景工作丟給 Codex，之後再回來檢查。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可以記錄未完成工作、把筆記變成原型、處理旁支任務。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">工程師可以先保持在主要任務上，不必一直切換分支與上下文。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">適合用來保存「我等等要處理」的工作線索。</div>
+          </div>
+          <pre class="code mt-8"><code>請檢查 UserProfile 元件中 avatarUrl 為空時是否會破版。
+如果會，請提出修正方式並補上測試。
+先不要影響我目前正在做的主要功能。</code></pre>
+          <p class="mt-5 text-lg leading-8 text-muted">之後你可以回頭看 Codex 的修改或 PR，再決定是否合併。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">場景 7</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">探索與發想</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><strong>新手版說法：</strong>當你不確定哪種設計比較好，可以請 Codex 幫你列出不同方案、優缺點與風險。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可用於開放式問題，例如比較不同架構或驗證設計假設。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">可以幫你找出類似 bug、過時方法或重複風險。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">適合在正式動手前擴展思路。</div>
+          </div>
+          <pre class="code mt-8"><code>如果把目前的訂單處理流程改成事件驅動架構，會有哪些優點、缺點與改動範圍？
+請指出目前專案中最可能需要修改的模組。</code></pre>
+          <p class="mt-5 text-lg leading-8 text-muted">這類問題可以幫你在寫程式前先想清楚設計方向。</p>
+        </div>
+      </section>
+
+      <section id="best" class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 05 · OpenAI 內部整理出的最佳實務</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">6 個讓 Codex 更穩的做法</h2>
+          <div class="mt-8 grid gap-5 md:grid-cols-2">
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">01</span><p class="mt-2 text-xl font-bold">大改動先用 Ask Mode 規劃，再用 Code Mode 實作</p></div>
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">02</span><p class="mt-2 text-xl font-bold">改善 Codex 的開發環境</p></div>
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">03</span><p class="mt-2 text-xl font-bold">提示詞要像 GitHub Issue 一樣清楚</p></div>
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">04</span><p class="mt-2 text-xl font-bold">把 Codex 任務佇列當成輕量待辦清單</p></div>
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">05</span><p class="mt-2 text-xl font-bold">使用 AGENTS.md 提供長期上下文</p></div>
+            <div class="card rounded-3xl p-6"><span class="text-sm font-bold text-primary">06</span><p class="mt-2 text-xl font-bold">用 Best of N 比較多個方案</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 01</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">大改動先規劃，再實作</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]">新手容易一開始就叫 AI「直接幫我改完」。較大的修改應該先請 Codex 做計畫，再依照計畫分段實作。</p>
+          <div class="mt-8 grid gap-4">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="font-bold text-primary">第一步：</span>請先分析這個功能目前如何運作，並提出修改計畫。不要改檔案。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="font-bold text-primary">第二步：</span>根據剛才的計畫，請先實作第 1 部分並補測試。</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="font-bold text-primary">第三步：</span>跑測試，修正失敗，再繼續下一部分。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 02</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">改善 Codex 的開發環境</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]">Codex 如果不知道怎麼安裝依賴、怎麼跑測試、需要哪些環境變數，就比較容易出錯。</p>
+          <div class="mt-8 grid gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">專案啟動指令</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">測試指令</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">需要的環境變數</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">是否能使用網路</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5 md:col-span-2">常見錯誤與解法</div>
+          </div>
+          <p class="mt-8 rounded-2xl bg-primary/10 p-5 text-lg leading-8 text-[#3b332d]">簡單說：把專案環境整理得越清楚，Codex 越不容易亂猜。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 03</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">提示詞要像 GitHub Issue 一樣清楚</h2>
+          <div class="mt-8 grid gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">你要改什麼</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">為什麼要改</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">相關檔案或模組</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">預期行為</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">不要改什麼</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">如何驗證</div>
+          </div>
+          <pre class="code mt-8"><code>請修改 checkout 流程，讓使用者在 coupon 無效時看到錯誤訊息。
+
+相關檔案：
+- src/pages/Checkout.tsx
+- src/api/coupon.ts
+- src/components/CouponInput.tsx
+
+需求：
+- coupon 無效時顯示「優惠碼無效」
+- 不要阻擋使用者移除 coupon
+- 補上 CouponInput 的測試
+- 完成後請跑相關測試</code></pre>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 04</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">把 Codex 任務佇列當成輕量待辦清單</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]">不是每個 Codex 任務都要一次產出完整 PR。你可以把它當成：</p>
+          <div class="mt-8 grid gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6 text-xl font-bold">想法收集區</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6 text-xl font-bold">小修正暫存區</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6 text-xl font-bold">重構草稿區</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6 text-xl font-bold">待驗證假設清單</div>
+          </div>
+          <p class="mt-8 text-lg leading-8 text-muted">這對工作常被打斷的人很有幫助。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 05</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">使用 AGENTS.md 提供長期上下文</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]"><span class="kbd">AGENTS.md</span> 可以告訴 Codex 這個專案的規則，例如：</p>
+          <div class="mt-8 grid gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">命名慣例</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">測試方式</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">架構原則</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">哪些檔案不能亂改</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">常見坑點</div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5">團隊偏好的實作方式</div>
+          </div>
+          <p class="mt-8 rounded-2xl bg-primary/10 p-5 text-lg leading-8 text-[#3b332d]">這樣每次新任務開始時，Codex 不必重新猜專案規則。</p>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Best Practice 06</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">用 Best of N 比較多個方案</h2>
+          <p class="mt-6 max-w-[65ch] text-xl leading-9 text-[#3b332d]">對比較複雜的問題，可以讓 Codex 產生多個解法，再由人選最合適的版本。</p>
+          <pre class="code mt-8"><code>請提出 3 種重構這個大型元件的方法。
+每種方法請列出優點、缺點、風險、需要修改的檔案，以及你推薦哪一種。</code></pre>
+        </div>
+      </section>
+
+      <section id="workflow" class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 06 · 新手最實用的 Codex 工作流程</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink md:text-5xl">剛開始用 Codex，可以照這個順序</h2>
+          <div class="mt-8 space-y-4">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">1.</span><strong>先問它專案怎麼運作</strong><p class="mt-2 text-muted">不要急著改，先請它解釋檔案、流程、資料流。</p></div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">2.</span><strong>請它提出計畫</strong><p class="mt-2 text-muted">請 Codex 列出修改步驟、風險、需要測試的地方。</p></div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">3.</span><strong>一次只改一小段</strong><p class="mt-2 text-muted">小任務比大任務更容易驗證，也比較不容易改壞。</p></div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">4.</span><strong>每次修改都跑測試</strong><p class="mt-2 text-muted">Codex 可以幫你寫測試，但你仍要確認測試真的有跑過。</p></div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">5.</span><strong>看 diff，不要盲目接受</strong><p class="mt-2 text-muted">檢查它是否改到不該改的地方、是否引入新複雜度。</p></div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-5"><span class="mr-3 font-bold text-primary">6.</span><strong>把好的規則寫進 AGENTS.md</strong><p class="mt-2 text-muted">讓下次任務更穩定。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="prompts" class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 07 · 可直接套用的提示詞範本</p>
+          <h2 class="font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">五組新手可直接使用的提示詞</h2>
+          <div class="mt-8 grid gap-5">
+            <div class="card rounded-3xl p-6">
+              <h3 class="text-2xl font-bold text-ink">用來理解程式碼</h3>
+              <pre class="code mt-4"><code>請用新手能懂的方式說明這個功能的運作流程。
+請指出主要檔案、主要函式、資料如何流動，以及可能的錯誤處理位置。
+先不要修改任何檔案。</code></pre>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <h3 class="text-2xl font-bold text-ink">用來請 Codex 規劃</h3>
+              <pre class="code mt-4"><code>請先提出實作計畫，不要直接改檔案。
+計畫中請包含：
+- 需要修改的檔案
+- 每一步要做什麼
+- 可能風險
+- 需要新增或更新哪些測試</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="w-full">
+          <p class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 07 · 提示詞範本續</p>
+          <div class="grid gap-5">
+            <div class="card rounded-3xl p-6">
+              <h3 class="text-2xl font-bold text-ink">用來重構</h3>
+              <pre class="code mt-4"><code>請把這個檔案依照職責拆成較小模組。
+要求：
+- 保持原本行為不變
+- 使用專案現有命名與架構風格
+- 補上或更新測試
+- 完成後說明改了哪些檔案與如何驗證</code></pre>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <h3 class="text-2xl font-bold text-ink">用來補測試</h3>
+              <pre class="code mt-4"><code>請替這個函式補單元測試。
+請包含：
+- 正常輸入
+- 空值或 null
+- 邊界值
+- 錯誤輸入
+- 預期失敗情境</code></pre>
+            </div>
+            <div class="card rounded-3xl p-6">
+              <h3 class="text-2xl font-bold text-ink">用來找效能問題</h3>
+              <pre class="code mt-4"><code>請檢查這段程式是否有可能的效能瓶頸。
+請特別注意：
+- 重複資料庫查詢
+- 不必要的迴圈
+- 可快取的計算
+- 記憶體使用量
+請提出改寫方案並解釋原因。</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mcq" class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Self Check · MCQ</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">自測 1：Codex 最穩的使用方式是什麼？</h2>
+          <div class="mt-8 grid gap-4">
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q1" class="mr-3 accent-[#8b3f2f]">一次要求 Codex 做完整大改動，不用看 diff
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q1" class="mr-3 accent-[#8b3f2f]">先分析與規劃，再分段修改、測試與修正
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q1" class="mr-3 accent-[#8b3f2f]">只把 Codex 當搜尋工具，不讓它讀上下文
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q1" class="mr-3 accent-[#8b3f2f]">讓 Codex 決定需求，不需要工程師審查
+            </label>
+          </div>
+          <details class="mt-6 rounded-2xl border border-primary/20 bg-primary/10 p-5">
+            <summary class="cursor-pointer font-bold text-primary focus:outline-none focus:ring-2 focus:ring-primary/30">查看答案</summary>
+            <p class="mt-3 text-lg leading-8 text-[#3b332d]">正確答案：先分析與規劃，再分段修改、測試與修正。</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Self Check · MCQ</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink">自測 2：哪一項最像好的 Codex 提示詞？</h2>
+          <div class="mt-8 grid gap-4">
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q2" class="mr-3 accent-[#8b3f2f]">幫我把專案改好
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q2" class="mr-3 accent-[#8b3f2f]">隨便修一下測試
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q2" class="mr-3 accent-[#8b3f2f]">請修改 checkout 流程，說明相關檔案、預期行為、不要改什麼，並跑相關測試
+            </label>
+            <label class="mcq-option rounded-2xl border border-line bg-[#faf7f0]/70 p-5 transition-all hover:bg-[#efe6d9]">
+              <input type="radio" name="q2" class="mr-3 accent-[#8b3f2f]">看你覺得怎樣比較好就怎樣做
+            </label>
+          </div>
+          <details class="mt-6 rounded-2xl border border-primary/20 bg-primary/10 p-5">
+            <summary class="cursor-pointer font-bold text-primary focus:outline-none focus:ring-2 focus:ring-primary/30">查看答案</summary>
+            <p class="mt-3 text-lg leading-8 text-[#3b332d]">正確答案：包含相關檔案、預期行為、限制與驗證方式的提示詞。</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Section 08 · 這篇文章對新手最大的啟發</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold text-ink md:text-5xl">價值不只是「幫你寫程式碼」</h2>
+          <p class="mt-8 max-w-[65ch] text-xl leading-9 text-[#3b332d]">Codex 最有價值的地方，不只是「幫你寫程式碼」，而是讓你更快進入狀況、更快產生初稿、更快驗證想法。</p>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6">
+              <p class="text-sm font-bold text-primary">拆小</p>
+              <p class="mt-2 text-lg leading-8 text-muted">把任務拆小，讓每一步都能驗證。</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6">
+              <p class="text-sm font-bold text-primary">講清楚</p>
+              <p class="mt-2 text-lg leading-8 text-muted">把需求講清楚，要求它解釋原因。</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-[#faf7f0]/70 p-6">
+              <p class="text-sm font-bold text-primary">驗證</p>
+              <p class="mt-2 text-lg leading-8 text-muted">用測試和人工審查確認結果。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="wrap" class="slide flex items-center">
+        <div class="card w-full rounded-3xl p-7 md:p-10">
+          <p class="text-sm font-bold uppercase tracking-[0.2em] text-primary">Wrap-up · 最後總結</p>
+          <h2 class="mt-3 font-serif text-4xl font-bold leading-tight text-ink md:text-5xl">Codex 是工程師的加速器</h2>
+          <p class="mt-8 max-w-[65ch] text-xl leading-9 text-[#3b332d]">這篇文章傳達的核心訊息是：Codex 是工程師的加速器。它能幫忙處理理解、修改、測試、優化、探索等工作，但真正的品質仍來自清楚的需求、良好的專案環境、分段驗證，以及工程師最後的判斷。</p>
+          <div class="mt-10 grid gap-5 md:grid-cols-2">
+            <div class="rounded-3xl border border-line bg-[#faf7f0]/72 p-6">
+              <p class="font-serif text-2xl font-bold text-ink">本模組完成後</p>
+              <p class="mt-3 text-lg leading-8 text-muted">你應該能把 Codex 當成導覽員、助理工程師與檢查員，並知道何時該先問、何時該規劃、何時該分段實作。</p>
+            </div>
+            <div class="rounded-3xl border border-line bg-[#faf7f0]/72 p-6">
+              <p class="font-serif text-2xl font-bold text-ink">下一模組預告</p>
+              <p class="mt-3 text-lg leading-8 text-muted">把自己的專案規則整理成 AGENTS.md，並建立一套可重複使用的 Codex 工作流。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const radios = document.querySelectorAll('input[type="radio"]');
+    radios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        document.querySelectorAll(`input[name="${radio.name}"]`).forEach((item) => {
+          item.closest('label').classList.remove('ring-2', 'ring-primary', 'bg-[#efe6d9]');
+        });
+        radio.closest('label').classList.add('ring-2', 'ring-primary', 'bg-[#efe6d9]');
+      });
+    });
+  </script>
+</body>
+</html>
